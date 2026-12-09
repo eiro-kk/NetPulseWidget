@@ -266,9 +266,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             .store(in: &cancellables)
 
+        DistributedNotificationCenter.default()
+            .publisher(for: Notification.Name("AppleInterfaceThemeChangedNotification"))
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.settings.objectWillChange.send()
+                self.lastStatusBarKey = nil
+                self.updateStatusBarDisplay()
+            }
+            .store(in: &cancellables)
+
         monitor.$downloadMBps
             .combineLatest(monitor.$uploadMBps)
-            .receive(on: RunLoop.main)
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] _, _ in
                 self?.updateStatusBarDisplay()
             }
@@ -276,7 +287,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         memoryMonitor.$usedPercent
             .combineLatest(memoryMonitor.$pressurePercent)
-            .receive(on: RunLoop.main)
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] _, _ in
                 self?.updateStatusBarDisplay()
             }

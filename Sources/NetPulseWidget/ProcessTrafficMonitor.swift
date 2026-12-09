@@ -150,7 +150,9 @@ final class ProcessTrafficMonitor {
 
     private let queue = DispatchQueue(label: "local.netpulse.processtraffic", qos: .utility)
     private var process: Process?
-    private var masterHandle: FileHandle?
+    private var readSource: DispatchSourceRead?
+    private var masterFD: Int32 = -1
+    private var readBuffer = [UInt8](repeating: 0, count: 8192)
     private var isRunning = false
     private var hadActiveAppsLastFrame = false
     private var lineBuffer = ""
@@ -192,14 +194,31 @@ final class ProcessTrafficMonitor {
         }
     }
 
-    private func teardownProcess() {
-        masterHandle?.readabilityHandler = nil
-        try? masterHandle?.close()
-        masterHandle = nil
-        if let proc = process, proc.isRunning {
-            proc.terminate()
+    /// Synchronous shutdown used during app termination so child `nettop` is never orphaned.
+    func stopSync() {
+        queue.sync {
+            self.isRunning = false
+            self.teardownProcess()
+            self.uploadTracker.reset()
+            self.downloadTracker.reset()
         }
-        process = nil
+    }
+
+    private func teardownProcess() {
+        if let src = readSource {
+            src.cancel()
+            readSource = nil
+        } else if masterFD >= 0 {
+            Darwin.close(masterFD)
+            masterFD = -1
+        }
+        if let proc = process {
+            proc.terminationHandler = nil
+            if proc.isRunning {
+                proc.terminate()
+            }
+            process = nil
+        }
     }
 
     private func launchNettop() {
@@ -207,22 +226,27 @@ final class ProcessTrafficMonitor {
         teardownProcess()
 
         // Use a pseudo-terminal so nettop treats stdout as a TTY and flushes every 1s line-by-line
-        var masterFD: Int32 = -1
-        var slaveFD: Int32 = -1
-        guard openpty(&masterFD, &slaveFD, nil, nil, nil) == 0, masterFD >= 0, slaveFD >= 0 else {
+        var mFD: Int32 = -1
+        var sFD: Int32 = -1
+        guard openpty(&mFD, &sFD, nil, nil, nil) == 0, mFD >= 0, sFD >= 0 else {
             return
         }
 
         // Disable echo & CR/LF translation on the PTY for clean `\n` CSV output
         var tio = termios()
-        if tcgetattr(slaveFD, &tio) == 0 {
+        if tcgetattr(sFD, &tio) == 0 {
             tio.c_lflag &= ~UInt(ECHO)
             tio.c_oflag &= ~UInt(ONLCR)
-            _ = tcsetattr(slaveFD, TCSANOW, &tio)
+            _ = tcsetattr(sFD, TCSANOW, &tio)
         }
 
-        let slaveHandle = FileHandle(fileDescriptor: slaveFD, closeOnDealloc: true)
-        let mHandle = FileHandle(fileDescriptor: masterFD, closeOnDealloc: true)
+        // Set non-blocking mode on masterFD for safe DispatchSourceRead polling
+        let flags = fcntl(mFD, F_GETFL)
+        if flags >= 0 {
+            _ = fcntl(mFD, F_SETFL, flags | O_NONBLOCK)
+        }
+
+        let slaveHandle = FileHandle(fileDescriptor: sFD, closeOnDealloc: true)
 
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: "/usr/bin/nettop")
@@ -239,39 +263,61 @@ final class ProcessTrafficMonitor {
         self.lineBuffer = ""
         self.currentFrameRows.removeAll()
 
-        mHandle.readabilityHandler = { [weak self] handle in
-            autoreleasepool {
-                let data = handle.availableData
-                if data.isEmpty {
-                    handle.readabilityHandler = nil
-                    return
-                }
-                guard let chunk = String(data: data, encoding: .utf8) else { return }
-                self?.queue.async { [weak self] in
-                    autoreleasepool {
-                        self?.consumeChunk(chunk)
-                    }
-                }
-            }
-        }
-
-        proc.terminationHandler = { [weak self] _ in
-            self?.queue.asyncAfter(deadline: .now() + 2.0) { [weak self] in
-                guard let self, self.isRunning else { return }
+        proc.terminationHandler = { [weak self, weak proc] _ in
+            self?.queue.asyncAfter(deadline: .now() + 2.0) { [weak self, weak proc] in
+                guard let self, self.isRunning, let proc, self.process === proc else { return }
                 self.launchNettop()
             }
         }
 
         do {
             try proc.run()
-            // Close parent's copy of slave FD so master sees EOF cleanly if child exits
+            // Close parent's copy of slave FD so master sees EOF/EIO cleanly if child exits
             try? slaveHandle.close()
-            self.process = proc
-            self.masterHandle = mHandle
         } catch {
             try? slaveHandle.close()
-            try? mHandle.close()
+            Darwin.close(mFD)
+            return
         }
+
+        // Use POSIX read() inside DispatchSourceRead instead of FileHandle.availableData:
+        // on macOS PTY masters, child exit yields EIO which throws an uncaught ObjC exception in FileHandle.availableData.
+        let src = DispatchSource.makeReadSource(fileDescriptor: mFD, queue: queue)
+        src.setEventHandler { [weak self] in
+            guard let self, self.masterFD == mFD else { return }
+            autoreleasepool {
+                while true {
+                    let n = self.readBuffer.withUnsafeMutableBytes { rawBuf -> Int in
+                        guard let base = rawBuf.baseAddress else { return -1 }
+                        return Darwin.read(mFD, base, rawBuf.count)
+                    }
+                    if n > 0 {
+                        let chunk = String(decoding: self.readBuffer[0..<n], as: UTF8.self)
+                        self.consumeChunk(chunk)
+                    } else if n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK) {
+                        break
+                    } else {
+                        // EOF or EIO (child closed PTY slave) — cancel read source cleanly
+                        src.cancel()
+                        if self.readSource === src {
+                            self.readSource = nil
+                        }
+                        break
+                    }
+                }
+            }
+        }
+        src.setCancelHandler { [weak self] in
+            Darwin.close(mFD)
+            if self?.masterFD == mFD {
+                self?.masterFD = -1
+            }
+        }
+
+        self.process = proc
+        self.masterFD = mFD
+        self.readSource = src
+        src.resume()
     }
 
     private func consumeChunk(_ chunk: String) {

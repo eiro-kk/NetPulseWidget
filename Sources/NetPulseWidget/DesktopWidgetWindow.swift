@@ -208,6 +208,25 @@ final class DesktopWidgetWindow: NSPanel, NSWindowDelegate {
         let oldTop = frame.maxY
         frame.size = newSize
         frame.origin.y = oldTop - newSize.height
+
+        // Keep the resized card cleanly inside the current screen's visible bounds
+        // (e.g. expanding Small -> Medium while docked near the top-right edge)
+        if let visible = (self.screen ?? NSScreen.main ?? NSScreen.screens.first)?.visibleFrame {
+            let margin = WidgetSnapEngine.macOSScreenMargin
+            if frame.maxX > visible.maxX - margin {
+                frame.origin.x = max(visible.minX + margin, visible.maxX - margin - newSize.width)
+            }
+            if frame.minX < visible.minX + margin {
+                frame.origin.x = visible.minX + margin
+            }
+            if frame.minY < visible.minY + margin {
+                frame.origin.y = visible.minY + margin
+            }
+            if frame.maxY > visible.maxY - margin {
+                frame.origin.y = visible.maxY - margin - newSize.height
+            }
+        }
+
         self.setFrame(frame, display: true, animate: true)
         settings.saveOrigin(frame.origin, for: cardKind)
     }

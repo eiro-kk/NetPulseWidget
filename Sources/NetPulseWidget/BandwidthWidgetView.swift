@@ -550,7 +550,7 @@ final class QuartzWaveformNSView: NSView {
     }
 
     private func updateTimerState() {
-        let shouldAnimate = (window != nil) && !isHiddenOrHasHiddenAncestor && !isFlatState
+        let shouldAnimate = (window?.isVisible == true) && !isHiddenOrHasHiddenAncestor && !isFlatState
         if shouldAnimate {
             if displayTimer == nil {
                 // 30fps smooth horizontal scroll (~0.3px/frame) cuts CoreGraphics CPU usage in half with silky motion

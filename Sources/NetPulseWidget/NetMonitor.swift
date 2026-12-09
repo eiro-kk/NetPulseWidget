@@ -132,7 +132,11 @@ final class NetMonitor: ObservableObject {
     }
 
     func syncProcessMonitorLifecycle() {
-        let shouldRunNettop = settings.enableHeavyAppDisplay && isNetworkCardVisible
+        let cardVisible = isNetworkCardVisible
+        if cardVisible {
+            refreshSessionsAsync()
+        }
+        let shouldRunNettop = settings.enableHeavyAppDisplay && cardVisible
         if shouldRunNettop {
             processMonitor?.start()
         } else {
@@ -173,7 +177,7 @@ final class NetMonitor: ObservableObject {
     func stop() {
         timer?.cancel()
         timer = nil
-        processMonitor?.stop()
+        processMonitor?.stopSync()
     }
 
     func refreshInterfaces() {

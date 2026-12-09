@@ -52,7 +52,7 @@ enum WidgetSnapEngine {
             // Ignore tiny utility/invisible windows; real widgets are at least ~140x140
             guard cgRect.width >= 120, cgRect.height >= 120 else { continue }
 
-            // Inset by 5pt to match the visible rounded card inside macOS's padded widget window
+            // Inset by 8pt to match the visible rounded card inside macOS's padded 180x180 widget window
             let visibleQuartz = cgRect.insetBy(dx: systemWidgetShadowInset, dy: systemWidgetShadowInset)
             let appKitY = primaryHeight - visibleQuartz.origin.y - visibleQuartz.height
             let appKitRect = CGRect(
