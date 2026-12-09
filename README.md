@@ -1,89 +1,93 @@
 # NetPulseWidget
 
-一款原生 macOS 液态玻璃质感（仿 macOS「股票」桌面小组件视觉风格）的 **实时网络带宽 & 内存监控桌面小组件**，基于纯原生 **Swift + SwiftUI + AppKit + CoreGraphics + C (`NET_RT_IFLIST2` / `Mach VM` / `libproc`)** 开发，零第三方依赖，双卡全开实测物理内存仅 **`~24 MB`**。
-
-支持 **Apple Silicon (`arm64`) 与 Intel (`x86_64`) 双架构 Universal 通用运行**（macOS 14.0 Sonoma 及以上）。
+A native macOS Liquid Glass desktop and menu bar monitor for **real-time network bandwidth and memory usage**, inspired by the macOS Stocks widget. Built purely with **Swift, SwiftUI, AppKit, CoreGraphics, and C (`NET_RT_IFLIST2`, `Mach VM`, `libproc`)** — zero third-party dependencies, ultra-low memory footprint (`~21–24 MB` physical memory), and native **Universal (`arm64` + `x86_64`)** support.
 
 <p align="center">
-  <img src="assets/desktop-widgets.png" alt="NetPulseWidget 桌面双卡片预览" width="460" />
+  <img src="assets/desktop-widgets.png" alt="NetPulseWidget Desktop Cards Preview" width="460" />
 </p>
 <p align="center">
-  <img src="assets/menubar-preview.png" alt="NetPulseWidget 菜单栏实时数值预览" width="210" />
+  <img src="assets/menubar-preview.png" alt="NetPulseWidget Menu Bar Preview" width="210" />
 </p>
 
 ---
 
-## 核心特性
+## Features
 
-- **纯 Quartz 丝滑双波形实时渲染**
-  - 采用 5-tap 二项式零相移滤波 + Fritsch–Carlson 单调三次 Hermite 样条曲线（S 型平滑推进，无折线锯齿与跳变）；静默平坦期自动休眠动画帧，兼顾流畅度与低能耗。
-- **实时网速卡片 & 内存占用卡片（单卡切换 / 双卡独立并排）**
-  - **网速监控卡片**：上方实时显示 `▲ UP`（默认淡橙色）与 `▼ DOWN`（默认绿色）`MB/s` 速率；下方显示活跃网络连接会话数（`SOCKETS` / `SESSIONS`）。
-  - **高带宽占用应用自动识别**：当某个程序上传或下载持续超过阈值（默认 `1.0 MB/s` 持续 `5 秒`，可自定义）时，卡片底部无感切换为该程序的**图标 + 权威占用速率**；上传与下载同时高占用时自动上下分栏展示，不破坏卡片尺寸。
-  - **内存监控卡片**：上方实时显示 `▲ PRESS`（内存压力 `%`）与 `▼ MEM`（物理内存占用 `%`，悬停显示 `xx.x / xx GB`）；当单个应用（自动聚合所有 Helper 子进程 `ri_phys_footprint`）占用超过阈值（默认 `1.0 GB`，可自定义）时，底部自动显示**应用图标 + 实际占用内存**；对于 `.xpc` / 命令行等无真实图标的进程，自动优雅回退显示纯数字 **`PID` 标签**（悬停查看完整进程名），低于阈值时显示系统 `FREE` 可用内存。
-  - **灵活卡片布局**：支持「单卡片模式」（**双击桌面卡片**即可在网速 / 内存间即时切换）或「双卡片独立显示模式」（两张卡片独立拖拽、互相磁吸）。
-- **原生系统小组件级视觉与交互**
-  - **液态厚玻璃质感**：支持跟随系统组件透明度与玻璃质感（含顶部居中淡出高光与内缘倒角），也支持自定义无极调色盘背景颜色与 `0%~100%` 不透明度。
-  - **全指标无极调色盘**：上传、下载、内存压力、内存占用、卡片背景均支持 macOS 原生无极色轮实时调色。
-  - **1:1 系统桌面组件尺寸与磁吸对齐**：严格对齐 macOS 原生小号（`164 × 164`）/ 中号（`344 × 164`）桌面小组件尺寸与 `16pt` 标准间距，拖动靠近系统桌面组件或兄弟卡片时自动磁吸对齐并触发触觉反馈（按住 `⌥ Option` 键可临时取消磁吸）。
-- **右上角菜单栏双行实时数值（支持左/右键与独立开关）**
-  - 在菜单栏以紧凑上下两行显示实时数值（无波形、等宽数字零抖动），自动跟随当前网速 / 内存 / 双卡模式联动切换；左键或右键点击均可弹出菜单，也可在设置或菜单中一键关闭菜单栏显示。
-- **内嵌 macOS WidgetKit 系统小组件扩展（`.appex`）**
-  - 支持在桌面右键 **「编辑小组件」** 中搜索 `NetPulse` 添加系统级网速 / 内存小号与中号组件。
-- **中英文双语切换（自动跟随系统语言）**
-  - 默认自动识别 macOS 系统语言：简体中文系统自动显示简体中文，English 及其他系统语言自动显示 English；同时支持在偏好设置或右键菜单随时手动一键切换，无需重启应用。
-- **极致轻量**
-  - 纯原生 CoreGraphics 直绘与延迟按需加载，双卡片全开物理内存稳定在 **`~24 MB`**，子进程 `nettop` 稳态 `~0.0% CPU`，`leaks` 零泄漏。
+### Real-Time Network Bandwidth Card
+- **Live Upload & Download Rates**: Displays real-time `▲ UP` (default warm orange) and `▼ DOWN` (default vibrant green) speeds in `MB/s` directly from 64-bit Darwin kernel interface counters (`NET_RT_IFLIST2`).
+- **Silky Smooth Dual Waveforms**: Pure CoreGraphics rendering powered by a zero-phase 5-tap binomial filter and Fritsch–Carlson monotone cubic Hermite splines. Automatically pauses animation frames during flat idle periods to conserve CPU and battery.
+- **Active Sockets & Heavy App Auto-Attribution**: Shows active network connection counts (`SESSIONS` / `TCP ACT` / `SOCKETS`) by default. When a single application sustains heavy upload or download bandwidth above your threshold (default `1.0 MB/s` for `5s`), the bottom slot seamlessly switches to that app's icon and authoritative speed — splitting top/bottom if both upload and download are heavy simultaneously, without ever altering card size.
+
+### Real-Time Memory Monitor Card
+- **Memory Pressure & Usage**: Tracks live `▲ PRESS` (memory pressure `%`) and `▼ MEM` (physical memory usage `%`, hover to inspect `used / total GB`) with dual smooth `0–100%` waveforms via Mach `host_statistics64`.
+- **Top Memory Consumer & PID Fallback**: Aggregates physical footprint (`ri_phys_footprint`) across each app and all of its helper subprocesses. When the top consumer exceeds your threshold (default `1.0 GB`), the bottom slot displays its icon and memory usage — or automatically displays a clean **`PID` badge** for iconless background/XPC/CLI processes (hover for full process name), falling back to `FREE` RAM when below threshold.
+
+### Flexible Layouts, Native Glass & Customization
+- **Single-Card or Dual Independent Cards**: Use a single switchable card (double-click to toggle Network ↔ Memory) or display both cards side-by-side independently.
+- **Native macOS Liquid Glass & Geometry**: Matches macOS Small (`164 × 164`) and Medium (`344 × 164`) desktop widget dimensions (`27.88pt` continuous corners, `16pt` standard gutter) with thick glass tint, inner bevel, and corner-faded top-edge specular highlight. Supports matching macOS system widget transparency or customizing background color and `0%–100%` opacity.
+- **Magnetic Widget Snapping**: Drag widgets freely anywhere on the desktop; they snap magnetically to native macOS desktop widgets and to each other with haptic feedback (hold `⌥ Option` while dragging to bypass snapping).
+- **Stepless Color Wheel**: Customize Upload, Download, Memory Pressure, Memory Usage, and Card Background colors using the native macOS stepless color panel.
+- **Top Menu Bar Live Readout**: Compact two-line numeric display (no waveform, monospaced digits) that automatically follows your active card mode (or can be pinned to Network, Memory, Both, Icon Only, or toggled completely off). Supports both left-click and right-click menus.
+- **macOS WidgetKit Extension (`.appex`)**: Includes native Small and Medium System Widgets available in macOS **Edit Widgets** (`NetPulse Live Bandwidth` and `NetPulse Memory Monitor`).
+- **Automatic Bilingual UI**: Automatically uses Simplified Chinese on Simplified Chinese macOS and English on English and all other system languages, with instant manual switching in Preferences or the context menu (no restart required).
 
 ---
 
-## 下载安装（DMG）
+## System Requirements
 
-1. 前往 [**Releases**](../../releases) 下载最新的 **`NetPulseWidget.dmg`**（Universal 通用安装包，同时支持 M 系列芯片与 Intel Mac）。
-2. 双击打开 `NetPulseWidget.dmg`，将 **`NetPulseWidget.app`** 拖入右侧 **`Applications`（应用程序）** 文件夹。
-3. **首次打开说明（重要）**：
-   > 由于本项目为免费开源软件、未购买 Apple 付费公证，从浏览器下载后首次启动若提示「无法验证开发者」或「已损坏，无法打开」，在**终端 (Terminal)** 执行以下一行命令解除 macOS 下载隔离标记即可正常打开：
+| Requirement | Specification |
+| :--- | :--- |
+| **Operating System** | macOS 14.0 (Sonoma) or later |
+| **Architecture** | Universal Binary — Apple Silicon (`arm64`: M1 / M2 / M3 / M4) and Intel (`x86_64`) |
+| **Permissions** | No administrator (`sudo`) or Screen Recording permissions required |
+| **Building from Source** *(optional)* | Xcode or Xcode Command Line Tools (`xcode-select --install`) |
+
+---
+
+## Installation & Usage
+
+### 1. Download & Install (DMG)
+1. Download **`NetPulseWidget.dmg`** from the [**Latest Release**](../../releases/latest).
+2. Double-click `NetPulseWidget.dmg` and drag **`NetPulseWidget.app`** into the **`Applications`** folder.
+3. **First Launch (macOS Gatekeeper Notice)**:
+   > Because this open-source app is distributed without paid Apple notarization, macOS may show an *"unverified developer"* or *"is damaged and can't be opened"* warning when downloaded via a browser. Run the following command in **Terminal** once to clear the browser quarantine flag:
    ```bash
    xattr -cr /Applications/NetPulseWidget.app
    ```
-   *(或者在首次被拦截后，打开 `系统设置 → 隐私与安全性`，拉到底部点击 **「仍要打开」**。)*
+   Alternatively, after the initial warning, open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**.
+4. Launch **NetPulseWidget** from `/Applications`.
 
----
+### 2. Quick Controls
 
-## 快捷操作指南
-
-| 操作 | 说明 |
+| Action | Behavior |
 | :--- | :--- |
-| **左键拖拽卡片** | 自由移动位置，靠近系统桌面小组件或另一张卡片 `14pt` 内自动按 `16pt` 标准间距磁吸对齐 |
-| **按住 `⌥ Option` 拖拽** | 临时关闭磁吸对齐，像素级自由放置 |
-| **双击桌面卡片** | 在「单卡片切换」模式下，快速切换 **实时网速** ⇄ **内存占用** |
-| **右键卡片 / 左或右键菜单栏** | 呼出完整控制菜单（单/双卡片切换、开启/隐藏菜单栏、锁定位置、网卡选择、尺寸与层级、偏好设置等） |
+| **Left-Click & Drag Card** | Move widget freely; snaps magnetically within `14pt` of macOS desktop widgets or sibling cards using the standard `16pt` gutter |
+| **Hold `⌥ Option` + Drag** | Temporarily disable magnetic snapping for pixel-precise placement |
+| **Double-Click Card** | Toggle between **Network** and **Memory** cards (in Single Card mode) |
+| **Right-Click Card / Click Menu Bar** | Open the full control menu (Card Mode, Menu Bar toggle & style, Lock Position, Network Interface, Session Metric, Window Layer, Size, Language, and Preferences) |
+| **Desktop Right-Click → Edit Widgets** | Search for **NetPulse** to add the embedded macOS WidgetKit Small or Medium widgets |
 
----
-
-## 从源码编译与自检
-
-环境要求：**macOS 14.0+**，安装 Xcode 或 Xcode Command Line Tools（`xcode-select --install`）。
+### 3. Build from Source & Self-Test
 
 ```bash
-# 1. 一键编译 Universal (arm64 + x86_64) Release 应用、WidgetKit 扩展并打包 DMG
+# Build Universal (arm64 + x86_64) Release .app, WidgetKit .appex, and DMG installer
 ./scripts/build_app.sh
 
-# 2. 运行内置 33 项自动化自检套件（64 位网卡计数器、Mach 内存与进程物理内存、PID 回退、双语识别、磁吸引擎、权威速率投影等）
+# Run the built-in 33-check self-test suite
 ./build/NetPulseWidget.app/Contents/MacOS/NetPulseWidget --self-test
 ```
 
-打包完成后产物位于：
-- 应用包：`build/NetPulseWidget.app`
-- 安装镜像：`build/NetPulseWidget.dmg`
+Build outputs:
+- App Bundle: `build/NetPulseWidget.app`
+- Universal Installer: `build/NetPulseWidget.dmg`
 
-> 如需使用自己的 Apple `Developer ID` 证书签名，可执行：
-> ```bash
-> CODESIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" ./scripts/build_app.sh
-> ```
+To sign with your own Apple Developer ID certificate:
+```bash
+CODESIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" ./scripts/build_app.sh
+```
 
 ---
 
 ## License
 
-本项目基于 [MIT License](LICENSE) 开源。
+Released under the [MIT License](LICENSE).
