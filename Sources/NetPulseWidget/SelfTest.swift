@@ -307,6 +307,25 @@ enum SelfTestRunner {
             detail: "finder=\(finderHasIcon), cli=\(cliHasIcon), xpc=\(xpcHasIcon)"
         )
 
+        // 18. Language auto-detection (Simplified Chinese -> zhHans; English & all other languages -> en) + manual switch
+        let zhCN = ResolvedLanguage.detectSystem(preferredLanguages: ["zh-Hans-CN", "en-US"])
+        let zhBare = ResolvedLanguage.detectSystem(preferredLanguages: ["zh-Hans"])
+        let enUS = ResolvedLanguage.detectSystem(preferredLanguages: ["en-US"])
+        let jaJP = ResolvedLanguage.detectSystem(preferredLanguages: ["ja-JP"])
+        let zhHant = ResolvedLanguage.detectSystem(preferredLanguages: ["zh-Hant-TW"])
+        let frFR = ResolvedLanguage.detectSystem(preferredLanguages: ["fr-FR"])
+        check(
+            zhCN == .zhHans &&
+            zhBare == .zhHans &&
+            enUS == .en &&
+            jaJP == .en &&
+            zhHant == .en &&
+            frFR == .en &&
+            AppLanguage.zhHans.resolved(preferredLanguages: ["en-US"]) == .zhHans &&
+            AppLanguage.en.resolved(preferredLanguages: ["zh-Hans-CN"]) == .en,
+            "Language auto-detection (zh-Hans -> zhHans; en & other -> en) and manual override"
+        )
+
         print("Self-test summary: \(passed) passed, \(failed) failed")
         return failed == 0 ? 0 : 1
     }

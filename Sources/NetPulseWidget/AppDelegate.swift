@@ -248,6 +248,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             .store(in: &cancellables)
 
+        settings.$appLanguage
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.updateStatusBarTooltip()
+            }
+            .store(in: &cancellables)
+
         NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification)
             .sink { [weak self] _ in
                 guard let self, self.settings.followSystemTransparency else { return }
@@ -302,13 +311,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem.button {
             button.imagePosition = .imageOnly
-            button.toolTip = "NetPulseWidget 实时网络与内存监控（左键或右键点击打开菜单）"
             button.target = self
             button.action = #selector(statusBarButtonClicked(_:))
             button.sendAction(on: [.leftMouseDown, .rightMouseDown])
         }
+        updateStatusBarTooltip()
         // Keep `statusItem.menu` nil until clicked so BOTH left-click and right-click trigger the menu.
         statusItem.menu = nil
+    }
+
+    private func updateStatusBarTooltip() {
+        let l10n = settings.l10n
+        statusItem?.button?.toolTip = l10n.t(
+            "NetPulseWidget 实时网络与内存监控（左键或右键点击打开菜单）",
+            "NetPulseWidget Live Network & Memory Monitor (Left or Right Click for Menu)"
+        )
     }
 
     @objc private func statusBarButtonClicked(_ sender: NSStatusBarButton) {
@@ -563,9 +580,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func populateMenu(_ menu: NSMenu) {
         menu.removeAllItems()
         monitor.refreshInterfaces()
+        let l10n = settings.l10n
 
         let netSummary = NSMenuItem(
-            title: "网速: ↑ \(NetMonitor.formatMBps(monitor.uploadMBps))  ↓ \(NetMonitor.formatMBps(monitor.downloadMBps))  • \(monitor.displayedSessionCount) 会话",
+            title: l10n.t(
+                "网速: ↑ \(NetMonitor.formatMBps(monitor.uploadMBps))  ↓ \(NetMonitor.formatMBps(monitor.downloadMBps))  • \(monitor.displayedSessionCount) 会话",
+                "Net: ↑ \(NetMonitor.formatMBps(monitor.uploadMBps))  ↓ \(NetMonitor.formatMBps(monitor.downloadMBps))  • \(monitor.displayedSessionCount) sockets"
+            ),
             action: nil,
             keyEquivalent: ""
         )
@@ -573,7 +594,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(netSummary)
 
         let memSummary = NSMenuItem(
-            title: "内存: \(MemoryMonitor.formatPercent(memoryMonitor.usedPercent)) (\(MemoryMonitor.formatGB(memoryMonitor.usedGB)) / \(String(format: "%.0f GB", memoryMonitor.totalGB)))  • 压力 \(MemoryMonitor.formatPercent(memoryMonitor.pressurePercent))",
+            title: l10n.t(
+                "内存: \(MemoryMonitor.formatPercent(memoryMonitor.usedPercent)) (\(MemoryMonitor.formatGB(memoryMonitor.usedGB)) / \(String(format: "%.0f GB", memoryMonitor.totalGB)))  • 压力 \(MemoryMonitor.formatPercent(memoryMonitor.pressurePercent))",
+                "Mem: \(MemoryMonitor.formatPercent(memoryMonitor.usedPercent)) (\(MemoryMonitor.formatGB(memoryMonitor.usedGB)) / \(String(format: "%.0f GB", memoryMonitor.totalGB)))  • Press \(MemoryMonitor.formatPercent(memoryMonitor.pressurePercent))"
+            ),
             action: nil,
             keyEquivalent: ""
         )
@@ -583,11 +607,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
 
         // Card mode & quick switch
-        let modeItem = NSMenuItem(title: "卡片模式（网速 / 内存）", action: nil, keyEquivalent: "")
+        let modeItem = NSMenuItem(title: l10n.t("卡片模式（网速 / 内存）", "Card Mode (Network / Memory)"), action: nil, keyEquivalent: "")
         let modeMenu = NSMenu()
         for mode in WidgetDisplayMode.allCases {
             let item = NSMenuItem(
-                title: mode.title,
+                title: mode.title(in: l10n),
                 action: #selector(selectDisplayMode(_:)),
                 keyEquivalent: ""
             )
@@ -599,7 +623,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         modeMenu.addItem(.separator())
         for kind in WidgetCardKind.allCases {
             let item = NSMenuItem(
-                title: "单卡片显示：\(kind.title)",
+                title: l10n.t("单卡片显示：\(kind.title(in: l10n))", "Single Card: \(kind.title(in: l10n))"),
                 action: #selector(selectActiveSingleCard(_:)),
                 keyEquivalent: ""
             )
@@ -612,7 +636,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(modeItem)
 
         if settings.displayMode == .singleCard {
-            let quickSwitchTitle = settings.activeSingleCard == .network ? "切换为「内存」卡片" : "切换为「网速」卡片"
+            let quickSwitchTitle = settings.activeSingleCard == .network
+                ? l10n.t("切换为「内存」卡片", "Switch to Memory Card")
+                : l10n.t("切换为「网速」卡片", "Switch to Network Card")
             let quickSwitch = NSMenuItem(
                 title: quickSwitchTitle,
                 action: #selector(toggleSingleCardKind),
@@ -626,7 +652,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         // Preferences
         let prefsItem = NSMenuItem(
-            title: "外观与规则设置（调色盘 / 玻璃 / 阈值）...",
+            title: l10n.t("外观与规则设置（调色盘 / 玻璃 / 阈值）...", "Preferences (Colors / Glass / Thresholds)..."),
             action: #selector(openPreferences),
             keyEquivalent: ","
         )
@@ -634,10 +660,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(prefsItem)
 
         // Menu bar display toggle, content source & style submenu
-        let statusBarItem = NSMenuItem(title: "菜单栏显示", action: nil, keyEquivalent: "")
+        let statusBarItem = NSMenuItem(title: l10n.t("菜单栏显示", "Menu Bar Display"), action: nil, keyEquivalent: "")
         let statusBarMenu = NSMenu()
         let enableStatusBarItem = NSMenuItem(
-            title: "在右上角菜单栏显示",
+            title: l10n.t("在右上角菜单栏显示", "Show in Top Menu Bar"),
             action: #selector(toggleStatusBarVisibility),
             keyEquivalent: ""
         )
@@ -648,7 +674,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         for source in StatusBarContentSource.allCases {
             let item = NSMenuItem(
-                title: source.title,
+                title: source.title(in: l10n),
                 action: #selector(selectStatusBarContentSource(_:)),
                 keyEquivalent: ""
             )
@@ -660,7 +686,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusBarMenu.addItem(.separator())
         for mode in StatusBarDisplayMode.allCases {
             let item = NSMenuItem(
-                title: mode.title,
+                title: mode.title(in: l10n),
                 action: #selector(selectStatusBarMode(_:)),
                 keyEquivalent: ""
             )
@@ -673,7 +699,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(statusBarItem)
 
         let menuBarQuickToggleItem = NSMenuItem(
-            title: settings.showStatusBar ? "隐藏右上角菜单栏显示" : "开启右上角菜单栏显示",
+            title: settings.showStatusBar
+                ? l10n.t("隐藏右上角菜单栏显示", "Hide Menu Bar Display")
+                : l10n.t("开启右上角菜单栏显示", "Show Menu Bar Display"),
             action: #selector(toggleStatusBarVisibility),
             keyEquivalent: ""
         )
@@ -681,7 +709,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(menuBarQuickToggleItem)
 
         let visibilityItem = NSMenuItem(
-            title: settings.showDesktopWidget ? "隐藏桌面小组件" : "显示桌面小组件",
+            title: settings.showDesktopWidget
+                ? l10n.t("隐藏桌面小组件", "Hide Desktop Widget")
+                : l10n.t("显示桌面小组件", "Show Desktop Widget"),
             action: #selector(toggleWidgetVisibility),
             keyEquivalent: ""
         )
@@ -689,7 +719,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(visibilityItem)
 
         let lockItem = NSMenuItem(
-            title: "锁定桌面位置",
+            title: l10n.t("锁定桌面位置", "Lock Widget Position"),
             action: #selector(toggleLock),
             keyEquivalent: ""
         )
@@ -698,7 +728,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(lockItem)
 
         let resetItem = NSMenuItem(
-            title: "重置桌面位置到右上角",
+            title: l10n.t("重置桌面位置到右上角", "Reset Position to Top-Right"),
             action: #selector(resetPosition),
             keyEquivalent: ""
         )
@@ -708,10 +738,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
 
         // Interface submenu
-        let ifaceItem = NSMenuItem(title: "监控网卡", action: nil, keyEquivalent: "")
+        let ifaceItem = NSMenuItem(title: l10n.t("监控网卡", "Network Interface"), action: nil, keyEquivalent: "")
         let ifaceMenu = NSMenu()
         let autoItem = NSMenuItem(
-            title: "自动 (所有物理网卡 en*)",
+            title: l10n.t("自动 (所有物理网卡 en*)", "Auto (All Physical NICs en*)"),
             action: #selector(selectInterface(_:)),
             keyEquivalent: ""
         )
@@ -736,11 +766,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(ifaceItem)
 
         // Session mode submenu
-        let sessionItem = NSMenuItem(title: "底部会话统计口径", action: nil, keyEquivalent: "")
+        let sessionItem = NSMenuItem(title: l10n.t("底部会话统计口径", "Session Count Metric"), action: nil, keyEquivalent: "")
         let sessionMenu = NSMenu()
         for mode in SessionCountMode.allCases {
             let item = NSMenuItem(
-                title: mode.title,
+                title: mode.title(in: l10n),
                 action: #selector(selectSessionMode(_:)),
                 keyEquivalent: ""
             )
@@ -753,11 +783,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(sessionItem)
 
         // Window layer submenu
-        let layerItem = NSMenuItem(title: "桌面窗口层级", action: nil, keyEquivalent: "")
+        let layerItem = NSMenuItem(title: l10n.t("桌面窗口层级", "Window Layer"), action: nil, keyEquivalent: "")
         let layerMenu = NSMenu()
         for layer in WidgetWindowLayer.allCases {
             let item = NSMenuItem(
-                title: layer.title,
+                title: layer.title(in: l10n),
                 action: #selector(selectWindowLayer(_:)),
                 keyEquivalent: ""
             )
@@ -770,11 +800,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(layerItem)
 
         // Size submenu
-        let sizeItem = NSMenuItem(title: "桌面组件尺寸", action: nil, keyEquivalent: "")
+        let sizeItem = NSMenuItem(title: l10n.t("桌面组件尺寸", "Widget Size"), action: nil, keyEquivalent: "")
         let sizeMenu = NSMenu()
         for preset in WidgetSizePreset.allCases {
             let item = NSMenuItem(
-                title: preset.title,
+                title: preset.title(in: l10n),
                 action: #selector(selectWidgetSize(_:)),
                 keyEquivalent: ""
             )
@@ -786,10 +816,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         sizeItem.submenu = sizeMenu
         menu.addItem(sizeItem)
 
+        // Language submenu (always displays bilingual label so users can always find it)
+        let langItem = NSMenuItem(title: l10n.t("语言 / Language", "Language / 语言"), action: nil, keyEquivalent: "")
+        let langMenu = NSMenu()
+        for lang in AppLanguage.allCases {
+            let item = NSMenuItem(
+                title: lang.menuTitle(in: l10n),
+                action: #selector(selectAppLanguage(_:)),
+                keyEquivalent: ""
+            )
+            item.target = self
+            item.representedObject = lang.rawValue
+            item.state = (settings.appLanguage == lang) ? .on : .off
+            langMenu.addItem(item)
+        }
+        langItem.submenu = langMenu
+        menu.addItem(langItem)
+
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(
-            title: "退出 NetPulseWidget",
+            title: l10n.t("退出 NetPulseWidget", "Quit NetPulseWidget"),
             action: #selector(quitApp),
             keyEquivalent: "q"
         )
@@ -886,6 +933,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let raw = sender.representedObject as? String,
            let preset = WidgetSizePreset(rawValue: raw) {
             settings.widgetSize = preset
+        }
+    }
+
+    @objc private func selectAppLanguage(_ sender: NSMenuItem) {
+        if let raw = sender.representedObject as? String,
+           let lang = AppLanguage(rawValue: raw) {
+            settings.appLanguage = lang
         }
     }
 

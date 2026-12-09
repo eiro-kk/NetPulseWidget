@@ -217,29 +217,38 @@ mkdir -p "$DMG_STAGING"
 cp -R "$APP_BUNDLE" "$DMG_STAGING/"
 ln -s /Applications "$DMG_STAGING/Applications"
 
-cat > "$DMG_STAGING/首次打开说明 (ReadMe).txt" <<'TXT'
-NetPulseWidget 安装与首次打开说明
-=================================
+cat > "$DMG_STAGING/ReadMe (首次打开说明).txt" <<'TXT'
+NetPulseWidget — Installation & First Launch Guide
+==================================================
 
-1. 将 NetPulseWidget.app 拖入右侧的 Applications（应用程序）文件夹。
-
-2. 由于本开源软件未接入苹果付费公证，从浏览器下载后首次打开如果遇到 macOS 提示
-   「无法验证开发者」或「已损坏，无法打开」，请任选以下一种方式解除系统下载隔离标记：
-
-   【方式一：终端一键放行（推荐，最省事）】
-   打开「终端 (Terminal)」，粘贴并回车执行：
+[English]
+1. Drag NetPulseWidget.app into the Applications folder.
+2. Since this open-source app is distributed without paid Apple notarization,
+   if macOS shows "unverified developer" or "is damaged" on first launch, run
+   this command in Terminal once to clear the browser quarantine attribute:
 
        xattr -cr /Applications/NetPulseWidget.app
 
-   然后正常打开 NetPulseWidget 即可。
+   Alternatively, open System Settings -> Privacy & Security and click "Open Anyway".
+3. Quick Tips:
+   - Drag widgets freely; they snap magnetically to macOS desktop widgets (hold Option to bypass).
+   - Double-click the card in Single Card mode to switch between Network and Memory.
+   - Right-click the widget or click the menu bar values to open Preferences & Language switcher.
 
-   【方式二：系统设置放行】
-   首次双击被拦截后，打开「系统设置 -> 隐私与安全性」，拉到底部点击「仍要打开」。
+--------------------------------------------------
 
-3. 常用操作提示：
-   - 自由拖动桌面卡片，靠近系统桌面小组件时自动磁吸对齐（按住 Option 键可临时取消磁吸）
-   - 单卡片模式下，双击卡片可在「实时网速」与「内存占用」卡片之间快速切换
-   - 右键点击桌面卡片或点击右上角菜单栏数值，可打开「外观与规则设置」（无极调色盘、系统玻璃质感、阈值等）
+[简体中文]
+1. 将 NetPulseWidget.app 拖入右侧的 Applications（应用程序）文件夹。
+2. 由于本开源软件未接入苹果付费公证，从浏览器下载后首次打开如提示「无法验证开发者」
+   或「已损坏，无法打开」，在「终端 (Terminal)」执行以下一行命令即可放行：
+
+       xattr -cr /Applications/NetPulseWidget.app
+
+   或在被拦截后打开「系统设置 -> 隐私与安全性」拉到底部点击「仍要打开」。
+3. 常用提示：
+   - 自由拖动桌面卡片，靠近系统桌面小组件自动磁吸对齐（按住 Option 键临时取消）。
+   - 单卡片模式下双击卡片可在「实时网速」与「内存占用」之间快速切换。
+   - 右键卡片或点击右上角菜单栏数值可打开设置与中/英文语言切换。
 TXT
 
 hdiutil create \

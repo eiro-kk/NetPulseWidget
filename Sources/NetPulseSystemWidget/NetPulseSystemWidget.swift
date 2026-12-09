@@ -481,15 +481,23 @@ struct StaticSmoothWaveChart: View {
     }
 }
 
+private func isSimplifiedChineseLocale() -> Bool {
+    guard let first = Locale.preferredLanguages.first?.lowercased() else { return false }
+    return first.hasPrefix("zh-hans") || first == "zh" || first == "zh-cn" || first == "zh_cn"
+}
+
 struct NetPulseSystemWidget: Widget {
     let kind: String = "NetPulseSystemWidget"
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: NetPulseTimelineProvider()) { entry in
+        let zh = isSimplifiedChineseLocale()
+        return StaticConfiguration(kind: kind, provider: NetPulseTimelineProvider()) { entry in
             NetPulseSystemWidgetView(entry: entry)
         }
-        .configurationDisplayName("NetPulse 实时带宽")
-        .description("展示上传/下载实时带宽（MB/s）、双色平滑波形、活跃会话或高占用程序速率。")
+        .configurationDisplayName(zh ? "NetPulse 实时带宽" : "NetPulse Live Bandwidth")
+        .description(zh
+            ? "展示上传/下载实时带宽（MB/s）、双色平滑波形、活跃会话或高占用程序速率。"
+            : "Live upload/download bandwidth (MB/s), dual smooth waveforms, active sockets, and heavy app indicator.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -746,11 +754,14 @@ struct NetPulseMemorySystemWidget: Widget {
     let kind: String = "NetPulseMemorySystemWidget"
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: NetPulseMemoryTimelineProvider()) { entry in
+        let zh = isSimplifiedChineseLocale()
+        return StaticConfiguration(kind: kind, provider: NetPulseMemoryTimelineProvider()) { entry in
             NetPulseMemorySystemWidgetView(entry: entry)
         }
-        .configurationDisplayName("NetPulse 内存监控")
-        .description("展示系统内存占用、内存压力双色平滑波形与高占用程序。")
+        .configurationDisplayName(zh ? "NetPulse 内存监控" : "NetPulse Memory Monitor")
+        .description(zh
+            ? "展示系统内存占用、内存压力双色平滑波形与高占用程序。"
+            : "Live memory usage %, pressure %, smooth dual waveforms, and top memory app or PID.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

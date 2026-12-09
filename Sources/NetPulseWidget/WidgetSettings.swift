@@ -9,11 +9,11 @@ enum SessionCountMode: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
+    func title(in l10n: L10n) -> String {
         switch self {
-        case .tcpEstablished: return "TCP 已建立连接 (ESTABLISHED)"
-        case .tcpActive: return "TCP 活跃连接 (含等待/握手)"
-        case .allActive: return "TCP + UDP 总会话"
+        case .tcpEstablished: return l10n.t("TCP 已建立连接 (ESTABLISHED)", "TCP Established Connections")
+        case .tcpActive: return l10n.t("TCP 活跃连接 (含等待/握手)", "TCP Active Connections")
+        case .allActive: return l10n.t("TCP + UDP 总会话", "All Active Sockets (TCP + UDP)")
         }
     }
 
@@ -32,10 +32,10 @@ enum WidgetWindowLayer: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
+    func title(in l10n: L10n) -> String {
         switch self {
-        case .desktop: return "贴在桌面 (Desktop)"
-        case .floating: return "置顶悬浮 (Always on Top)"
+        case .desktop: return l10n.t("贴在桌面 (Desktop)", "Desktop Level")
+        case .floating: return l10n.t("置顶悬浮 (Always on Top)", "Always on Top (Floating)")
         }
     }
 }
@@ -46,10 +46,10 @@ enum WidgetSizePreset: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
+    func title(in l10n: L10n) -> String {
         switch self {
-        case .small: return "标准方形 (164 × 164，对齐系统小号)"
-        case .medium: return "标准宽版 (344 × 164，对齐系统中号)"
+        case .small: return l10n.t("标准方形 (164 × 164，对齐系统小号)", "Small Square (164 × 164, macOS Small)")
+        case .medium: return l10n.t("标准宽版 (344 × 164，对齐系统中号)", "Medium Wide (344 × 164, macOS Medium)")
         }
     }
 
@@ -68,11 +68,11 @@ enum StatusBarDisplayMode: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
+    func title(in l10n: L10n) -> String {
         switch self {
-        case .dualLineWithArrows: return "上下两行数值 (含标识)"
-        case .dualLineNumbersOnly: return "上下两行纯数值 (无标识)"
-        case .iconOnly: return "仅显示图标"
+        case .dualLineWithArrows: return l10n.t("上下两行数值 (含标识)", "Two-Line Values (With Labels)")
+        case .dualLineNumbersOnly: return l10n.t("上下两行纯数值 (无标识)", "Two-Line Compact (Numbers Only)")
+        case .iconOnly: return l10n.t("仅显示图标", "Icon Only")
         }
     }
 }
@@ -85,12 +85,12 @@ enum StatusBarContentSource: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
+    func title(in l10n: L10n) -> String {
         switch self {
-        case .followCard: return "跟随当前卡片模式 (默认)"
-        case .networkOnly: return "固定显示网速"
-        case .memoryOnly: return "固定显示内存"
-        case .both: return "同时并排显示网速与内存"
+        case .followCard: return l10n.t("跟随当前卡片模式 (默认)", "Follow Active Card (Default)")
+        case .networkOnly: return l10n.t("固定显示网速", "Network Only")
+        case .memoryOnly: return l10n.t("固定显示内存", "Memory Only")
+        case .both: return l10n.t("同时并排显示网速与内存", "Both Network & Memory")
         }
     }
 }
@@ -101,10 +101,10 @@ enum WidgetCardKind: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
+    func title(in l10n: L10n) -> String {
         switch self {
-        case .network: return "网速监控卡片"
-        case .memory: return "内存占用卡片"
+        case .network: return l10n.t("网速监控卡片", "Network Card")
+        case .memory: return l10n.t("内存占用卡片", "Memory Card")
         }
     }
 }
@@ -115,10 +115,10 @@ enum WidgetDisplayMode: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
+    func title(in l10n: L10n) -> String {
         switch self {
-        case .singleCard: return "单卡片切换（双击卡片切换网速/内存）"
-        case .dualIndependent: return "双卡片独立显示（网速 + 内存同时展示）"
+        case .singleCard: return l10n.t("单卡片切换（双击卡片切换网速/内存）", "Single Card (Double-Click to Switch)")
+        case .dualIndependent: return l10n.t("双卡片独立显示（网速 + 内存同时展示）", "Dual Independent Cards (Network + Memory)")
         }
     }
 }
@@ -164,6 +164,19 @@ final class WidgetSettings: ObservableObject {
         static let memWindowOriginX = "netpulse.memWindowOriginX"
         static let memWindowOriginY = "netpulse.memWindowOriginY"
         static let hasSavedMemOrigin = "netpulse.hasSavedMemOrigin"
+        static let appLanguage = "netpulse.appLanguage"
+    }
+
+    @Published var appLanguage: AppLanguage {
+        didSet { UserDefaults.standard.set(appLanguage.rawValue, forKey: Keys.appLanguage) }
+    }
+
+    var resolvedLanguage: ResolvedLanguage {
+        appLanguage.resolved()
+    }
+
+    var l10n: L10n {
+        L10n(lang: resolvedLanguage)
     }
 
     @Published var selectedInterface: String {
@@ -411,10 +424,12 @@ final class WidgetSettings: ObservableObject {
         memoryPressureColor = .defaultUpload
         enableTopMemoryAppDisplay = true
         memoryAppThresholdGB = 1.0
+        appLanguage = .system
     }
 
     init() {
         let defaults = UserDefaults.standard
+        self.appLanguage = AppLanguage(rawValue: defaults.string(forKey: Keys.appLanguage) ?? "") ?? .system
         self.selectedInterface = defaults.string(forKey: Keys.selectedInterface) ?? ""
         self.sessionMode = SessionCountMode(rawValue: defaults.string(forKey: Keys.sessionMode) ?? "") ?? .tcpEstablished
         self.windowLayer = WidgetWindowLayer(rawValue: defaults.string(forKey: Keys.windowLayer) ?? "") ?? .desktop
