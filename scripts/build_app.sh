@@ -106,10 +106,12 @@ mkdir -p "$MACOS_DIR" "$RESOURCES_DIR" "$EXT_MACOS"
 
 cp "$BIN_PATH" "$MACOS_DIR/$APP_NAME"
 chmod +x "$MACOS_DIR/$APP_NAME"
+strip -S -x "$MACOS_DIR/$APP_NAME"
 cp "$BUILD_DIR/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"
 
 cp "$EXT_WORK_DIR/$EXT_NAME" "$EXT_MACOS/$EXT_NAME"
 chmod +x "$EXT_MACOS/$EXT_NAME"
+strip -S -x "$EXT_MACOS/$EXT_NAME"
 
 cat > "$CONTENTS_DIR/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
