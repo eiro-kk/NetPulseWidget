@@ -342,7 +342,7 @@ struct PreferencesView: View {
                             get: { settings.enableSnapAlignment },
                             set: { settings.enableSnapAlignment = $0 }
                         )) {
-                            Text(l10n.t("拖动时自动吸附对齐系统组件（按住 ⌥ Option 临时取消）", "Snap to System Widgets While Dragging (Hold ⌥ Option to Bypass)"))
+                            Text(l10n.t("拖动时自动吸附对齐系统组件（按住 ⌥ Option 临时取消）", "Snap to System Widgets (Hold ⌥ Option to Bypass)"))
                                 .font(.system(size: 11.5))
                         }
                         .toggleStyle(.checkbox)

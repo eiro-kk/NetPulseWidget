@@ -1,13 +1,38 @@
 # NetPulseWidget
 
-A native macOS Liquid Glass desktop and menu bar monitor for **real-time network bandwidth and memory usage**, inspired by the macOS Stocks widget. Built purely with **Swift, SwiftUI, AppKit, CoreGraphics, and C (`NET_RT_IFLIST2`, `Mach VM`, `libproc`)** — zero third-party dependencies, ultra-low memory footprint (`~21–24 MB` physical memory), and native **Universal (`arm64` + `x86_64`)** support.
+A lightweight macOS desktop and menu bar monitor for **real-time network bandwidth and memory usage**, built with pure **Swift, SwiftUI, AppKit, CoreGraphics, and C (`NET_RT_IFLIST2`, `Mach VM`, `libproc`)** — zero third-party dependencies, ultra-low memory footprint (`~21–24 MB` physical memory), and native **Universal (`arm64` + `x86_64`)** support.
 
+> [!NOTE]
+> **Not a Native WidgetKit Desktop Widget — Simulated Native Look & Behavior**
+>
+> Because macOS WidgetKit enforces strict OS power throttling (limiting refreshes to minute-level intervals and prohibiting continuous animations), true sub-second bandwidth readouts and smooth live scrolling waveforms are not possible inside a native WidgetKit widget.
+>
+> **NetPulseWidget's live desktop cards are standalone desktop-layer AppKit/SwiftUI windows engineered to simulate the exact look, dimensions (`164×164` / `344×164`), Liquid Glass finish, and `16pt` grid alignment of native macOS desktop widgets** — while delivering smooth real-time waveforms and instant updates. *(An optional companion WidgetKit `.appex` snapshot extension is also bundled if you wish to add static/periodic cards via macOS **Edit Widgets**.)*
+
+---
+
+## Screenshots
+
+### Desktop Cards (Simulated Native Liquid Glass — Dual Independent Mode)
 <p align="center">
-  <img src="assets/desktop-widgets.png" alt="NetPulseWidget Desktop Cards Preview" width="460" />
+  <img src="assets/desktop-widgets.png" alt="NetPulseWidget Desktop Cards — Memory & Network" width="500" />
 </p>
-<p align="center">
-  <img src="assets/menubar-preview.png" alt="NetPulseWidget Menu Bar Preview" width="210" />
-</p>
+
+### Top Menu Bar Readout & Native Preferences
+<table>
+  <tr>
+    <td align="center" valign="middle" width="44%">
+      <img src="assets/menubar-preview.png" alt="NetPulseWidget Top Menu Bar Dual-Line Readout" width="230" />
+      <br />
+      <sub><b>Top Menu Bar Dual-Line Values</b><br />Auto-follows active card mode (left/right-click menu, independent toggle)</sub>
+    </td>
+    <td align="center" valign="middle" width="56%">
+      <img src="assets/preferences-appearance.png" alt="NetPulseWidget Preferences Window" width="330" />
+      <br />
+      <sub><b>Preferences — Appearance, Liquid Glass & Language</b><br />Single/Dual cards, system glass matching, stepless color wheels & magnetic snapping</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -22,13 +47,13 @@ A native macOS Liquid Glass desktop and menu bar monitor for **real-time network
 - **Memory Pressure & Usage**: Tracks live `▲ PRESS` (memory pressure `%`) and `▼ MEM` (physical memory usage `%`, hover to inspect `used / total GB`) with dual smooth `0–100%` waveforms via Mach `host_statistics64`.
 - **Top Memory Consumer & PID Fallback**: Aggregates physical footprint (`ri_phys_footprint`) across each app and all of its helper subprocesses. When the top consumer exceeds your threshold (default `1.0 GB`), the bottom slot displays its icon and memory usage — or automatically displays a clean **`PID` badge** for iconless background/XPC/CLI processes (hover for full process name), falling back to `FREE` RAM when below threshold.
 
-### Flexible Layouts, Native Glass & Customization
+### Simulated Native Aesthetics, Layouts & Customization
 - **Single-Card or Dual Independent Cards**: Use a single switchable card (double-click to toggle Network ↔ Memory) or display both cards side-by-side independently.
-- **Native macOS Liquid Glass & Geometry**: Matches macOS Small (`164 × 164`) and Medium (`344 × 164`) desktop widget dimensions (`27.88pt` continuous corners, `16pt` standard gutter) with thick glass tint, inner bevel, and corner-faded top-edge specular highlight. Supports matching macOS system widget transparency or customizing background color and `0%–100%` opacity.
-- **Magnetic Widget Snapping**: Drag widgets freely anywhere on the desktop; they snap magnetically to native macOS desktop widgets and to each other with haptic feedback (hold `⌥ Option` while dragging to bypass snapping).
+- **1:1 Simulated macOS Widget Geometry & Glass**: Matches macOS Small (`164 × 164`) and Medium (`344 × 164`) desktop widget dimensions (`27.88pt` continuous corners, `16pt` standard gutter) with thick glass tint, inner bevel, and corner-faded top-edge specular highlight. Supports matching macOS system widget transparency or customizing background color and `0%–100%` opacity.
+- **Magnetic Widget Snapping**: Drag widgets freely anywhere on the desktop; they snap magnetically to real macOS desktop widgets and to each other with haptic feedback (hold `⌥ Option` while dragging to bypass snapping).
 - **Stepless Color Wheel**: Customize Upload, Download, Memory Pressure, Memory Usage, and Card Background colors using the native macOS stepless color panel.
 - **Top Menu Bar Live Readout**: Compact two-line numeric display (no waveform, monospaced digits) that automatically follows your active card mode (or can be pinned to Network, Memory, Both, Icon Only, or toggled completely off). Supports both left-click and right-click menus.
-- **macOS WidgetKit Extension (`.appex`)**: Includes native Small and Medium System Widgets available in macOS **Edit Widgets** (`NetPulse Live Bandwidth` and `NetPulse Memory Monitor`).
+- **Optional Companion WidgetKit Extension (`.appex`)**: Also bundles Small and Medium snapshot widgets for macOS **Edit Widgets** (`NetPulse Live Bandwidth` and `NetPulse Memory Monitor`).
 - **Automatic Bilingual UI**: Automatically uses Simplified Chinese on Simplified Chinese macOS and English on English and all other system languages, with instant manual switching in Preferences or the context menu (no restart required).
 
 ---
@@ -61,16 +86,16 @@ A native macOS Liquid Glass desktop and menu bar monitor for **real-time network
 
 | Action | Behavior |
 | :--- | :--- |
-| **Left-Click & Drag Card** | Move widget freely; snaps magnetically within `14pt` of macOS desktop widgets or sibling cards using the standard `16pt` gutter |
+| **Left-Click & Drag Card** | Move widget freely; snaps magnetically within `14pt` of real macOS desktop widgets or sibling cards using the standard `16pt` gutter |
 | **Hold `⌥ Option` + Drag** | Temporarily disable magnetic snapping for pixel-precise placement |
 | **Double-Click Card** | Toggle between **Network** and **Memory** cards (in Single Card mode) |
 | **Right-Click Card / Click Menu Bar** | Open the full control menu (Card Mode, Menu Bar toggle & style, Lock Position, Network Interface, Session Metric, Window Layer, Size, Language, and Preferences) |
-| **Desktop Right-Click → Edit Widgets** | Search for **NetPulse** to add the embedded macOS WidgetKit Small or Medium widgets |
+| **Desktop Right-Click → Edit Widgets** | Search for **NetPulse** to optionally add the companion macOS WidgetKit snapshot widgets |
 
 ### 3. Build from Source & Self-Test
 
 ```bash
-# Build Universal (arm64 + x86_64) Release .app, WidgetKit .appex, and DMG installer
+# Build Universal (arm64 + x86_64) Release .app, WidgetKit .appex, and stripped DMG installer
 ./scripts/build_app.sh
 
 # Run the built-in 33-check self-test suite
