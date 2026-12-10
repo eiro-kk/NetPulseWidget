@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetPulseWidget — Real-Time macOS Network Speed &amp; Memory Desktop Widget</title>
+  <meta name="description" content="Free, open-source macOS desktop and menu bar widget for real-time network bandwidth (MB/s), active sockets, memory usage, and memory pressure. Native Swift Liquid Glass UI for Apple Silicon &amp; Intel Macs." />
+  <meta name="keywords" content="macOS network speed widget, macOS bandwidth monitor, macOS memory monitor widget, macOS menu bar network speed, macOS desktop widget, Liquid Glass widget, Apple Silicon, SwiftUI, open source" />
+  <link rel="canonical" href="https://eiro-kk.github.io/NetPulseWidget/" />
+
+  <!-- OpenGraph / Social Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="NetPulseWidget — Real-Time macOS Network &amp; Memory Desktop Widget" />
+  <meta property="og:description" content="Ultra-lightweight (~22 MB RAM) macOS desktop &amp; menu bar monitor with smooth dual waveforms, Liquid Glass UI, heavy-app attribution, and PID fallback. Universal arm64 &amp; x86_64." />
+  <meta property="og:url" content="https://eiro-kk.github.io/NetPulseWidget/" />
+  <meta property="og:image" content="https://eiro-kk.github.io/NetPulseWidget/assets/desktop-widgets.png" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="NetPulseWidget — Real-Time macOS Network &amp; Memory Widget" />
+  <meta name="twitter:description" content="Free open-source macOS desktop &amp; menu bar widget for live upload/download speed and memory pressure. Built in pure Swift (~22 MB RAM)." />
+  <meta name="twitter:image" content="https://eiro-kk.github.io/NetPulseWidget/assets/desktop-widgets.png" />
+
+  <!-- Schema.org Structured Data for Google Rich Snippets -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "NetPulseWidget",
+    "operatingSystem": "macOS 14.0 or later",
+    "applicationCategory": "UtilitiesApplication",
+    "softwareVersion": "1.1.0",
+    "description": "Free open-source macOS desktop and menu bar monitor for real-time network bandwidth (MB/s) and memory usage with simulated native Liquid Glass UI, smooth dual waveforms, heavy app detection, and magnetic widget snapping.",
+    "url": "https://eiro-kk.github.io/NetPulseWidget/",
+    "downloadUrl": "https://github.com/eiro-kk/NetPulseWidget/releases/download/v1.1.0/NetPulseWidget.dmg",
+    "codeRepository": "https://github.com/eiro-kk/NetPulseWidget",
+    "license": "https://opensource.org/licenses/MIT",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg: #0b0d14;
+      --surface: rgba(255, 255, 255, 0.05);
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #eef1f7;
+      --muted: #9aa3b5;
+      --green: #30d65c;
+      --orange: #ffb85c;
+      --accent: #4f9cff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+      background: radial-gradient(circle at 20% 0%, #1a223b 0%, #0b0d14 48%, #090a10 100%);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 48px 24px 72px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 44px;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+    h1 {
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 14px;
+    }
+    .subtitle {
+      font-size: 18px;
+      color: var(--muted);
+      max-width: 680px;
+      margin: 0 auto 28px;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 34px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); opacity: 0.94; }
+    .btn-primary {
+      background: linear-gradient(135deg, #30d65c, #24b44a);
+      color: #06140b;
+    }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .hero-img {
+      width: 100%;
+      max-width: 540px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      display: block;
+      margin: 0 auto 16px;
+    }
+    .menubar-img {
+      max-width: 240px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: block;
+      margin: 0 auto;
+    }
+    .note-box {
+      background: rgba(79, 156, 255, 0.08);
+      border: 1px solid rgba(79, 156, 255, 0.28);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin: 36px 0;
+      font-size: 14px;
+      color: #cfd8ea;
+    }
+    .note-box strong { color: #ffffff; }
+    h2 {
+      font-size: 24px;
+      margin: 44px 0 18px;
+      letter-spacing: -0.01em;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      color: #ffffff;
+    }
+    .card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .split {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+      align-items: center;
+    }
+    .pref-img {
+      width: 100%;
+      max-width: 380px;
+      display: block;
+      margin: 0 auto;
+      border-radius: 12px;
+    }
+    pre {
+      background: #06080e;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      overflow-x: auto;
+      font-size: 13px;
+      color: var(--green);
+    }
+    footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="badge-row">
+        <span class="badge">macOS 14.0+</span>
+        <span class="badge">Universal: Apple Silicon &amp; Intel</span>
+        <span class="badge">~22 MB RAM</span>
+        <span class="badge">Pure Swift · Zero Dependencies</span>
+        <span class="badge">MIT Open Source</span>
+      </div>
+      <h1>NetPulseWidget</h1>
+      <p class="subtitle">
+        A free, ultra-lightweight macOS desktop &amp; menu bar monitor for real-time network speed (MB/s) and memory usage — styled with simulated native macOS Liquid Glass aesthetics.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/eiro-kk/NetPulseWidget/releases/download/v1.1.0/NetPulseWidget.dmg">
+          Download Universal DMG (v1.1.0 · 1.6 MB)
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/eiro-kk/NetPulseWidget">
+          View Source on GitHub
+        </a>
+      </div>
+      <img class="hero-img" src="assets/desktop-widgets.png" alt="NetPulseWidget simulated native macOS Liquid Glass desktop cards for Memory and Network" />
+      <img class="menubar-img" src="assets/menubar-preview.png" alt="NetPulseWidget top menu bar dual-line network speed and memory monitor" />
+    </header>
+
+    <section class="note-box">
+      <strong>Note — Simulated Native Desktop Widget:</strong>
+      Because macOS WidgetKit restricts refreshes to minute-level intervals and prevents live continuous animations, NetPulseWidget's live desktop cards are standalone desktop-layer AppKit/SwiftUI windows engineered to faithfully simulate the exact dimensions (<code>164×164</code> / <code>344×164</code>), Liquid Glass finish, and <code>16pt</code> magnetic grid alignment of native macOS desktop widgets — while delivering smooth real-time waveforms. An optional companion WidgetKit <code>.appex</code> extension is also included for macOS Edit Widgets.
+    </section>
+
+    <section>
+      <h2>Key Features</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Real-Time Bandwidth &amp; Waveforms</h3>
+          <p>Reads 64-bit Darwin kernel interface counters (<code>NET_RT_IFLIST2</code>) to plot live <code>▲ UP</code> &amp; <code>▼ DOWN</code> MB/s rates with zero-phase binomial smoothing and monotone cubic splines.</p>
+        </div>
+        <div class="card">
+          <h3>Heavy-Bandwidth App Attribution</h3>
+          <p>Shows active socket counts by default; automatically switches the bottom slot to the heavy app's icon and authoritative speed (splitting top/bottom when both upload &amp; download spike).</p>
+        </div>
+        <div class="card">
+          <h3>Memory Pressure, Usage &amp; PID Fallback</h3>
+          <p>Tracks live <code>PRESS %</code> and <code>MEM %</code> via Mach VM, aggregates helper subprocess footprints, and shows the top app's icon — or a clean <code>PID</code> badge for iconless/XPC/CLI processes.</p>
+        </div>
+        <div class="card">
+          <h3>Single or Dual Independent Cards</h3>
+          <p>Double-click a single card to toggle Network ↔ Memory, or display both cards independently side-by-side with magnetic snapping to real macOS desktop widgets.</p>
+        </div>
+        <div class="card">
+          <h3>Top Menu Bar Dual-Line Readout</h3>
+          <p>Compact two-line monospaced numeric readout in the macOS menu bar with left/right-click menus and an independent show/hide switch.</p>
+        </div>
+        <div class="card">
+          <h3>Ultra-Light &amp; Bilingual</h3>
+          <p>Pure CoreGraphics rendering keeps physical memory around <code>21–24 MB</code> with zero leaks. Automatically switches between English and Simplified Chinese based on macOS language.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Customization &amp; Quick Install</h2>
+      <div class="split">
+        <div>
+          <img class="pref-img" src="assets/preferences-appearance.png" alt="NetPulseWidget Preferences Window with Liquid Glass and Color Controls" />
+        </div>
+        <div>
+          <h3>1. System Requirements</h3>
+          <p style="color: var(--muted); font-size: 14px;">
+            <strong>macOS 14.0 (Sonoma) or later</strong> on Apple Silicon (M1–M4) or Intel Macs. No root or Screen Recording permissions required.
+          </p>
+          <h3>2. Install from DMG</h3>
+          <p style="color: var(--muted); font-size: 14px;">
+            Open <code>NetPulseWidget.dmg</code> and drag <code>NetPulseWidget.app</code> into <code>Applications</code>. Because this free open-source release is distributed without paid Apple notarization, run once in Terminal if macOS Gatekeeper blocks the first launch:
+          </p>
+          <pre>xattr -cr /Applications/NetPulseWidget.app</pre>
+          <p style="color: var(--muted); font-size: 13px;">
+            Or open <strong>System Settings → Privacy &amp; Security → Open Anyway</strong>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>
+        Released under the <a href="https://github.com/eiro-kk/NetPulseWidget/blob/main/LICENSE">MIT License</a> ·
+        <a href="https://github.com/eiro-kk/NetPulseWidget">GitHub Repository</a> ·
+        <a href="https://github.com/eiro-kk/NetPulseWidget/releases/latest">Latest Release</a>
+      </p>
+    </footer>
+  </main>
+</body>
+</html>

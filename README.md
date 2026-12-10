@@ -1,6 +1,14 @@
-# NetPulseWidget
+# NetPulseWidget — Real-Time macOS Network Speed & Memory Desktop Widget
 
-A lightweight macOS desktop and menu bar monitor for **real-time network bandwidth and memory usage**, built with pure **Swift, SwiftUI, AppKit, CoreGraphics, and C (`NET_RT_IFLIST2`, `Mach VM`, `libproc`)** — zero third-party dependencies, ultra-low memory footprint (`~21–24 MB` physical memory), and native **Universal (`arm64` + `x86_64`)** support.
+[![macOS 14.0+](https://img.shields.io/badge/macOS-14.0%2B-007AFF?logo=apple&logoColor=white)](../../releases/latest)
+[![Universal Binary](https://img.shields.io/badge/Arch-Apple%20Silicon%20%26%20Intel-30D65C)](../../releases/latest)
+[![Swift](https://img.shields.io/badge/Built%20with-Swift%20%26%20C-F05138?logo=swift&logoColor=white)](Package.swift)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Latest Release](https://img.shields.io/github/v/release/eiro-kk/NetPulseWidget?label=Download%20DMG)](../../releases/latest)
+
+**Website & Quick Download:** https://eiro-kk.github.io/NetPulseWidget/
+
+A free, ultra-lightweight **macOS desktop widget and menu bar monitor** for **real-time network bandwidth (upload/download speed in MB/s), active sockets, memory usage, and memory pressure**. Built purely with **Swift, SwiftUI, AppKit, CoreGraphics, and C (`NET_RT_IFLIST2`, `Mach VM`, `libproc`)** — zero third-party dependencies, `~21–24 MB` physical memory footprint, and native **Universal (`arm64` + `x86_64`)** support for Apple Silicon (M1–M4) and Intel Macs.
 
 > [!NOTE]
 > **Not a Native WidgetKit Desktop Widget — Simulated Native Look & Behavior**
@@ -110,6 +118,19 @@ To sign with your own Apple Developer ID certificate:
 ```bash
 CODESIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" ./scripts/build_app.sh
 ```
+
+---
+
+## FAQ
+
+- **Is this a native macOS WidgetKit desktop widget?**
+  No — macOS WidgetKit limits updates to minute-level intervals and disallows continuous scrolling waveforms. NetPulseWidget's live cards are lightweight desktop-layer AppKit/SwiftUI windows that faithfully simulate native macOS Liquid Glass desktop widgets (`164×164` / `344×164`, `16pt` magnetic grid alignment). An optional WidgetKit `.appex` extension is also included for macOS Edit Widgets.
+- **How much memory and CPU does NetPulseWidget use?**
+  With pure CoreGraphics waveform rendering and automatic idle sleep, physical memory stays around **`21–24 MB`** with zero memory leaks.
+- **Why does macOS say "unverified developer" or "is damaged" on first launch?**
+  This open-source app is ad-hoc signed without a paid Apple Developer notarization certificate. Running `xattr -cr /Applications/NetPulseWidget.app` once removes the browser download quarantine flag.
+- **Does it work on both Apple Silicon (M1/M2/M3/M4) and Intel Macs?**
+  Yes — every release DMG is a Universal Binary (`arm64` + `x86_64`) requiring macOS 14.0 Sonoma or later.
 
 ---
 

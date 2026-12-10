@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://eiro-kk.github.io/NetPulseWidget/sitemap.xml
